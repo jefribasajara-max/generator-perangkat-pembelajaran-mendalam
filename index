@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepKurik - Kurikulum Merdeka</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .glass { background: rgba(255,255,255,0.95); backdrop-filter: blur(20px); }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950">
+<div class="flex h-screen">
+    <!-- Sidebar -->
+    <div class="w-72 bg-white dark:bg-slate-900 border-r p-6">
+        <div class="flex items-center gap-3 mb-10">
+            <div class="w-11 h-11 bg-emerald-600 rounded-2xl flex items-center justify-center text-white text-3xl font-bold">D</div>
+            <h1 class="text-2xl font-bold">DeepKurik</h1>
+        </div>
+        <button onclick="generateRPM()" 
+                class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-3xl font-semibold flex items-center justify-center gap-2">
+            <i class="fas fa-magic"></i> Generate RPM dengan Gemini
+        </button>
+    </div>
+
+    <div class="flex-1 p-8 overflow-auto" id="main-content">
+        <div id="result" class="max-w-4xl mx-auto"></div>
+    </div>
+</div>
+
+<script>
+    const GEMINI_KEY = "AQ.Ab8RN6IwX2BZf-rUPekdtZIjgSVpTY2J28SMnzTHA9DSJBSRCg";
+
+    async function callGemini(prompt) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`;
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const data = await response.json();
+        return data.candidates[0].content.parts[0].text;
+    }
+
+    async function generateRPM() {
+        const prompt = `Buatlah Rencana Pembelajaran Mendalam (RPM) lengkap untuk Matematika Kelas 5 SD Kurikulum Merdeka Fase C. Topik: Operasi Pecahan. Gunakan pendekatan Deep Learning. Sertakan semua komponen resmi: Identitas, CP, TP, ATP, Kegiatan Pembelajaran, Refleksi, dll.`;
+
+        document.getElementById('result').innerHTML = `
+            <div class="text-center py-20">
+                <div class="animate-spin w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full mx-auto"></div>
+                <p class="mt-6 text-lg">Gemini AI sedang menyusun RPM...</p>
+            </div>`;
+
+        const aiContent = await callGemini(prompt);
+
+        document.getElementById('result').innerHTML = `
+            <div class="glass rounded-3xl p-10">
+                <h2 class="text-3xl font-bold mb-8">Rencana Pembelajaran Mendalam (RPM)</h2>
+                <div id="rpm-content" class="prose dark:prose-invert leading-relaxed text-slate-700">
+                    ${aiContent.replace(/\n/g, '<br>')}
+                </div>
+                
+                <div class="mt-12 flex gap-4">
+                    <button onclick="exportToWord()" 
+                            class="flex-1 py-5 bg-blue-600 hover:bg-blue-700 text-white rounded-3xl font-semibold flex items-center justify-center gap-2">
+                        <i class="fas fa-file-word"></i> Export ke Word (.docx)
+                    </button>
+                    <button onclick="exportToPDF()" 
+                            class="flex-1 py-5 bg-red-600 hover:bg-red-700 text-white rounded-3xl font-semibold flex items-center justify-center gap-2">
+                        <i class="fas fa-file-pdf"></i> Export ke PDF
+                    </button>
+                </div>
+            </div>`;
+    }
+
+    // Export ke Word (.docx)
+    function exportToWord() {
+        const content = document.getElementById('rpm-content').innerHTML;
+        const html = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
+            <head><meta charset='utf-8'><title>RPM</title></head>
+            <body>${content}</body></html>`;
+        
+        const blob = new Blob(['\ufeff', html], {
+            type: 'application/msword'
+        });
+        
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'RPM_Matematika_Kelas5.docx';
+        link.click();
+        
+        alert("✅ File Word (.docx) berhasil diunduh!");
+    }
+
+    // Export ke PDF
+    function exportToPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('p', 'pt', 'a4');
+        
+        doc.setFont("helvetica");
+        doc.setFontSize(16);
+        doc.text("Rencana Pembelajaran Mendalam (RPM)", 40, 50);
+        
+        doc.setFontSize(12);
+        const content = document.getElementById('rpm-content').innerText;
+        const lines = doc.splitTextToSize(content, 500);
+        doc.text(lines, 40, 80);
+        
+        doc.save("RPM_Matematika_Kelas5.pdf");
+        alert("✅ File PDF berhasil diunduh!");
+    }
+</script>
+</body>
+</html>
